@@ -1,0 +1,79 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  --track: #9aa0a6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --track: #5f6368;
+  }
+}
+
+body {
+  width: 220px;
+  margin: 0;
+  padding: 16px;
+  color: CanvasText;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toggle input {
+  position: absolute;
+  opacity: 0;
+}
+
+.track {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+  border-radius: 12px;
+  background: var(--track);
+  transition: background 120ms ease;
+}
+
+.track::after {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  content: '';
+  color: #0b57d0;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  transition: transform 120ms ease;
+}
+
+.toggle input:checked + .track {
+  background: #0b57d0;
+}
+
+.toggle input:checked + .track::after {
+  content: '✓';
+  transform: translateX(16px);
+}
+
+.toggle input:focus-visible + .track {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+
+.status {
+  margin-top: 6px;
+  color: GrayText;
+  font-size: 12px;
+}

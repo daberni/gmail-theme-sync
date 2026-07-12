@@ -1,0 +1,16 @@
+html[data-gmail-theme-switching] *:has(
+  > [role="menu"]:is(
+    [aria-label="Quick settings"],
+    [aria-label="Schnelleinstellungen"]
+  )
+),
+html[data-gmail-theme-switching] [role="menu"]:has(
+  [data-theme-id="basicwhite"][data-is-custom-theme="false"]
+),
+html[data-gmail-theme-switching] [role="dialog"]:has(
+  [data-theme-id="basicblack"],
+  img[src*="/themes/basicblack/"]
+) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
