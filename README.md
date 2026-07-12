@@ -1,5 +1,8 @@
 # Gmail Theme Sync
 
+<a href="https://chromewebstore.google.com/detail/obngkbcpobkcikeenofjladgnognbhgi"><img src="docs/chrome-web-store-badge-rounded.png" alt="Available in the Chrome Web Store" height="58"></a>
+<a href="https://addons.mozilla.org/firefox/addon/gmail-theme-sync/"><img src="docs/get-the-addon-firefox.svg" alt="Get the add-on for Firefox" height="58"></a>
+
 A minimal browser extension that keeps Gmail's native theme in sync with the system theme.
 
 It switches between Gmail's own Default and Dark themes, so Gmail remains responsible for styling every interface element. The extension does not invert colors or maintain a custom dark stylesheet.

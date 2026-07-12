@@ -1,0 +1,39 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [chrome, firefox]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Validate matching versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          CHROME_VERSION="$(jq -r '.version' targets/chrome/manifest.json)"
+          FIREFOX_VERSION="$(jq -r '.version' targets/firefox/manifest.json)"
+          test "$CHROME_VERSION" = "$FIREFOX_VERSION"
+
+      - name: Build ${{ matrix.target }} package
+        run: ./scripts/build-target.sh "${{ matrix.target }}"
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: gmail-theme-sync-${{ matrix.target }}
+          path: dist/gmail-theme-sync-${{ matrix.target }}-*.zip
+          if-no-files-found: error

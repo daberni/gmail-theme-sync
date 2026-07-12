@@ -1,0 +1,105 @@
+name: Release Firefox Add-on
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Sign and publish to AMO
+        required: true
+        default: false
+        type: boolean
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Validate version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(jq -r '.version' targets/firefox/manifest.json)"
+          CHROME_VERSION="$(jq -r '.version' targets/chrome/manifest.json)"
+          test "$VERSION" = "$CHROME_VERSION"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            test "${GITHUB_REF_NAME}" = "v${VERSION}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Firefox package
+        run: ./scripts/build-target.sh firefox
+
+      - name: Upload unsigned package
+        uses: actions/upload-artifact@v7
+        with:
+          name: gmail-theme-sync-firefox-${{ steps.version.outputs.version }}
+          path: dist/gmail-theme-sync-firefox-${{ steps.version.outputs.version }}.zip
+          if-no-files-found: error
+
+      - name: Upload Firefox source
+        uses: actions/upload-artifact@v7
+        with:
+          name: gmail-theme-sync-firefox-source-${{ steps.version.outputs.version }}
+          path: dist/firefox
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    if: ${{ github.event_name == 'push' || inputs.publish }}
+    runs-on: ubuntu-latest
+    environment:
+      name: firefox-amo
+      url: https://addons.mozilla.org/firefox/addon/gmail-theme-sync/
+    env:
+      AMO_JWT_ISSUER: ${{ vars.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+
+    steps:
+      - name: Validate configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${AMO_JWT_ISSUER}"
+          test -n "${AMO_JWT_SECRET}"
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      - name: Download Firefox source
+        uses: actions/download-artifact@v7
+        with:
+          name: gmail-theme-sync-firefox-source-${{ needs.build.outputs.version }}
+          path: dist/firefox
+
+      - name: Install web-ext
+        run: npm install --no-save web-ext
+
+      - name: Sign and publish to AMO
+        run: |
+          npx web-ext sign \
+            --channel=listed \
+            --source-dir dist/firefox \
+            --artifacts-dir dist/firefox-signed \
+            --api-key "$AMO_JWT_ISSUER" \
+            --api-secret "$AMO_JWT_SECRET"
+
+      - name: Upload signed package
+        uses: actions/upload-artifact@v7
+        with:
+          name: gmail-theme-sync-firefox-signed-${{ needs.build.outputs.version }}
+          path: dist/firefox-signed/*
+          if-no-files-found: error
